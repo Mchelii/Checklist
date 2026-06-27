@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Чек-лист по трафику</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #F0EEE9;
+  --card: #FAFAF8;
+  --card-done: #EBF5EE;
+  --border: #E2DDD8;
+  --border-done: #AEDCBC;
+  --text: #1A1917;
+  --muted: #888480;
+  --accent: #2A5C45;
+  --accent-light: #D4EBE0;
+  --accent-mid: #5CB887;
+  --badge-bg: #E8E4FF;
+  --badge-color: #4A3DB5;
+  --badge-warn-bg: #FFF3D4;
+  --badge-warn-color: #9A6800;
+  --track: #E2DDD8;
+  --strike: #B0ABA6;
+  --radius: 14px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+}
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; padding: 2rem 1rem 5rem; color: var(--text); }
+.container { max-width: 680px; margin: 0 auto; }
+
+/* Header */
+.top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; gap: 1rem; }
+.headline { font-family: 'Manrope', sans-serif; font-size: clamp(22px, 5vw, 30px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.headline span { color: var(--accent); }
+.week-pill { flex-shrink: 0; font-size: 12px; font-weight: 500; color: var(--accent); background: var(--accent-light); border-radius: 99px; padding: 5px 12px; margin-top: 4px; white-space: nowrap; }
+
+/* Progress */
+.progress-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow); }
+.progress-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.progress-label { font-size: 13px; color: var(--muted); }
+.progress-count { font-family: 'Manrope', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+.progress-total { font-size: 14px; color: var(--muted); }
+.track { height: 8px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.fill { height: 100%; background: linear-gradient(90deg, var(--accent-mid), var(--accent)); border-radius: 99px; transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
+
+/* Category */
+.cat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); padding: 0 0.25rem; margin: 1.5rem 0 0.5rem; }
+
+/* Items */
+.item {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 8px;
+  cursor: pointer; box-shadow: var(--shadow);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.18s, border-color 0.18s;
+}
+.item.done { background: var(--card-done); border-color: var(--border-done); }
+.checkbox { width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--border); background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; transition: background 0.18s, border-color 0.18s; }
+.item.done .checkbox { background: var(--accent); border-color: var(--accent); }
+.checkmark { display: none; }
+.item.done .checkmark { display: block; }
+.item-body { flex: 1; min-width: 0; }
+.item-text { font-size: 15px; font-weight: 500; line-height: 1.45; }
+.item.done .item-text { color: var(--strike); text-decoration: line-through; text-decoration-color: var(--border-done); }
+.item-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-top: 5px; }
+.badge-blue { background: var(--badge-bg); color: var(--badge-color); }
+.badge-warn { background: var(--badge-warn-bg); color: var(--badge-warn-color); }
+.badge-green { background: var(--accent-light); color: var(--accent); }
+
+/* Footer */
+.footer { margin-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+.save-note { font-size: 12px; color: var(--muted); }
+.footer-btns { display: flex; gap: 8px; }
+.btn-ghost { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 99px; padding: 8px 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn-ghost:active { background: var(--card); }
+.btn-finish { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; color: #fff; background: var(--accent); border: none; border-radius: 99px; padding: 8px 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn-finish:active { opacity: 0.85; }
+
+/* История */
+.history-section { margin-top: 2.5rem; }
+.history-title { font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 0.75rem; }
+.history-empty { font-size: 13px; color: var(--muted); padding: 1rem 0; }
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item { display: flex; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 1.25rem; box-shadow: var(--shadow); }
+.history-week { font-size: 13px; color: var(--muted); }
+.history-score { display: flex; align-items: center; gap: 8px; }
+.history-bar-wrap { width: 80px; height: 6px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.history-bar { height: 100%; background: var(--accent-mid); border-radius: 99px; }
+.history-num { font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; color: var(--accent); min-width: 32px; text-align: right; }
+
+/* Оверлеи */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: flex-end; justify-content: center; z-index: 100; padding: 1rem; }
+.overlay.show { display: flex; }
+.dialog { background: #fff; border-radius: 20px; padding: 1.5rem 1.25rem 1.25rem; width: 100%; max-width: 420px; }
+.dialog-title { font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
+.dialog-sub { font-size: 13px; color: var(--muted); margin-bottom: 1.25rem; line-height: 1.5; }
+
+/* Фидбек-форма */
+.feedback-score { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+.star-btn { flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid var(--border); background: none; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background 0.15s, border-color 0.15s; }
+.star-btn.active { background: var(--accent-light); border-color: var(--border-done); }
+.feedback-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.feedback-note { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); resize: none; outline: none; min-height: 72px; background: var(--bg); }
+.feedback-note:focus { border-color: var(--accent); }
+.feedback-stat { display: flex; align-items: center; justify-content: space-between; background: var(--accent-light); border-radius: 10px; padding: 10px 14px; margin: 1rem 0; }
+.feedback-stat-label { font-size: 13px; color: var(--accent); }
+.feedback-stat-num { font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
+.dialog-btns { display: flex; gap: 8px; margin-top: 1rem; }
+.btn-cancel { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: none; font-family: 'Inter', sans-serif; font-size: 15px; cursor: pointer; color: var(--text); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn-save { flex: 2; padding: 12px; border-radius: 12px; border: none; background: var(--accent); color: #fff; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn-save:active { opacity: 0.85; }
+.btn-confirm-red { flex: 1; padding: 12px; border-radius: 12px; border: none; background: #E53E3E; color: #fff; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.dialog p { font-size: 15px; font-weight: 500; margin-bottom: 1rem; color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top">
+    <h1 class="headline">Чек-лист<br>по <span>трафику</span></h1>
+    <div class="week-pill" id="week-label"></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <div class="progress-label">Выполнено на этой неделе</div>
+      <div><span class="progress-count" id="done-count">0</span><span class="progress-total"> / 8</span></div>
+    </div>
+    <div class="track"><div class="fill" id="fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="cat-label">Контент</div>
+  <div class="item" data-id="video">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Выпустить видеоконтент</div><div class="item-sub">Reels, Shorts, видео для соцсетей</div><span class="badge badge-blue">3–5 единиц</span></div>
+  </div>
+  <div class="item" data-id="article">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Опубликовать экспертную статью</div><div class="item-sub">Блог, Telegram, VC.ru или другая площадка</div><span class="badge badge-green">≥ 1 статья</span></div>
+  </div>
+
+  <div class="cat-label">Активность</div>
+  <div class="item" data-id="comments">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Комментарии в смежных каналах</div><div class="item-sub">Экспертные ответы, нетворкинг</div><span class="badge badge-warn">5–10 комментариев</span></div>
+  </div>
+  <div class="item" data-id="event">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Участие в мероприятии</div><div class="item-sub">Вебинар, эфир, конференция, нетворкинг</div><span class="badge badge-green">≥ 1 мероприятие</span></div>
+  </div>
+
+  <div class="cat-label">Продвижение</div>
+  <div class="item" data-id="collab">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Провести взаимопиар</div><div class="item-sub">Совместный пост, упоминание, коллаборация</div><span class="badge badge-green">≥ 1 партнёр</span></div>
+  </div>
+  <div class="item" data-id="mention">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Упомянуть канал на другой площадке</div><div class="item-sub">Кросс-постинг, ссылка, анонс</div><span class="badge badge-blue">≥ 1 упоминание</span></div>
+  </div>
+
+  <div class="cat-label">Аналитика</div>
+  <div class="item" data-id="analytics">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Проанализировать показатели трафика</div><div class="item-sub">Охваты, переходы, подписки, конверсии</div></div>
+  </div>
+  <div class="item" data-id="plan">
+    <div class="checkbox"><svg class="checkmark" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body"><div class="item-text">Запланировать действия на следующую неделю</div><div class="item-sub">Контент-план, темы, партнёры</div></div>
+  </div>
+
+  <div class="footer">
+    <div class="save-note">✓ Прогресс сохраняется автоматически</div>
+    <div class="footer-btns">
+      <button class="btn-ghost" id="reset-btn">Сбросить</button>
+      <button class="btn-finish" id="finish-btn">Завершить неделю →</button>
+    </div>
+  </div>
+
+  <!-- История -->
+  <div class="history-section">
+    <div class="history-title">История недель</div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<!-- Диалог: Завершить неделю (фидбек) -->
+<div class="overlay" id="overlay-finish">
+  <div class="dialog">
+    <div class="dialog-title">Завершить неделю</div>
+    <div class="dialog-sub">Оцени насколько продуктивной была неделя</div>
+    <div class="feedback-stat">
+      <div class="feedback-stat-label">Выполнено задач</div>
+      <div class="feedback-stat-num" id="fb-score">0 / 8</div>
+    </div>
+    <div class="feedback-label">Оценка недели</div>
+    <div class="feedback-score" id="star-row">
+      <button class="star-btn" data-val="1">😞</button>
+      <button class="star-btn" data-val="2">😐</button>
+      <button class="star-btn" data-val="3">🙂</button>
+      <button class="star-btn" data-val="4">😊</button>
+      <button class="star-btn" data-val="5">🔥</button>
+    </div>
+    <div class="feedback-label">Заметка (необязательно)</div>
+    <textarea class="feedback-note" id="fb-note" placeholder="Что получилось? Что улучшить?"></textarea>
+    <div class="dialog-btns">
+      <button class="btn-cancel" id="fb-cancel">Отмена</button>
+      <button class="btn-save" id="fb-save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Диалог: Сбросить -->
+<div class="overlay" id="overlay-reset">
+  <div class="dialog">
+    <p>Сбросить все отметки этой недели?</p>
+    <div class="dialog-btns">
+      <button class="btn-cancel" id="reset-cancel">Отмена</button>
+      <button class="btn-confirm-red" id="reset-confirm">Сбросить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var TOTAL = 8;
+var state = {};
+var selectedEmoji = 0;
+
+var TASKS = ['video','article','comments','event','collab','mention','analytics','plan'];
+
+function getWeekKey() {
+  var now = new Date();
+  var d = new Date(now);
+  d.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  return 'traffic_' + d.getFullYear() + '_' + ('0'+(d.getMonth()+1)).slice(-2) + '_' + ('0'+d.getDate()).slice(-2);
+}
+
+function getWeekLabel(key) {
+  // key = traffic_YYYY_MM_DD
+  var parts = key.replace('traffic_','').split('_');
+  var start = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+  var end = new Date(start); end.setDate(start.getDate() + 6);
+  var fmt = function(d) { return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
+  return fmt(start) + ' — ' + fmt(end);
+}
+
+function loadState() {
+  try { var r = localStorage.getItem(getWeekKey()); if (r) { var s = JSON.parse(r); for (var k in s) state[k] = s[k]; } } catch(e) {}
+}
+
+function saveState() {
+  try { localStorage.setItem(getWeekKey(), JSON.stringify(state)); } catch(e) {}
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('traffic_history') || '[]'); } catch(e) { return []; }
+}
+
+function saveHistory(h) {
+  try { localStorage.setItem('traffic_history', JSON.stringify(h)); } catch(e) {}
+}
+
+function countDone() {
+  var n = 0;
+  TASKS.forEach(function(id) { if (state[id]) n++; });
+  return n;
+}
+
+function renderAll() {
+  var done = 0;
+  document.querySelectorAll('.item').forEach(function(el) {
+    var id = el.getAttribute('data-id');
+    var checked = !!state[id];
+    if (checked) { el.classList.add('done'); done++; } else { el.classList.remove('done'); }
+  });
+  var pct = Math.round(done / TOTAL * 100);
+  document.getElementById('fill').style.width = pct + '%';
+  document.getElementById('done-count').textContent = done;
+}
+
+function renderHistory() {
+  var h = getHistory();
+  var el = document.getElementById('history-list');
+  if (!h.length) {
+    el.innerHTML = '<div class="history-empty">Пока нет завершённых недель. Нажми «Завершить неделю» в конце недели.</div>';
+    return;
+  }
+  var html = '<div class="history-list">';
+  for (var i = h.length - 1; i >= 0; i--) {
+    var item = h[i];
+    var pct = Math.round(item.done / TOTAL * 100);
+    var emoji = item.emoji ? ' ' + ['','😞','😐','🙂','😊','🔥'][item.emoji] : '';
+    html += '<div class="history-item">';
+    html += '<div class="history-week">' + getWeekLabel(item.key) + emoji + '</div>';
+    html += '<div class="history-score">';
+    html += '<div class="history-bar-wrap"><div class="history-bar" style="width:' + pct + '%"></div></div>';
+    html += '<div class="history-num">' + item.done + ' / ' + TOTAL + '</div>';
+    html += '</div></div>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// Touch-safe item click
+document.querySelectorAll('.item').forEach(function(el) {
+  var moved = false;
+  el.addEventListener('touchstart', function() { moved = false; }, { passive: true });
+  el.addEventListener('touchmove', function() { moved = true; }, { passive: true });
+  el.addEventListener('touchend', function(e) {
+    if (moved) return;
+    e.preventDefault();
+    toggle(el);
+  });
+  el.addEventListener('click', function() {
+    if ('ontouchstart' in window) return;
+    toggle(el);
+  });
+});
+
+function toggle(el) {
+  var id = el.getAttribute('data-id');
+  state[id] = !state[id];
+  renderAll();
+  saveState();
+}
+
+// Finish button
+document.getElementById('finish-btn').addEventListener('click', function() {
+  var done = countDone();
+  document.getElementById('fb-score').textContent = done + ' / ' + TOTAL;
+  document.getElementById('fb-note').value = '';
+  selectedEmoji = 0;
+  document.querySelectorAll('.star-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('overlay-finish').classList.add('show');
+});
+document.getElementById('fb-cancel').addEventListener('click', function() {
+  document.getElementById('overlay-finish').classList.remove('show');
+});
+document.getElementById('overlay-finish').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+
+// Emoji selection
+document.querySelectorAll('.star-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    selectedEmoji = parseInt(this.getAttribute('data-val'));
+    document.querySelectorAll('.star-btn').forEach(function(b) { b.classList.remove('active'); });
+    this.classList.add('active');
+  });
+});
+
+// Save feedback
+document.getElementById('fb-save').addEventListener('click', function() {
+  var key = getWeekKey();
+  var done = countDone();
+  var note = document.getElementById('fb-note').value.trim();
+  var h = getHistory();
+  // Если эта неделя уже есть — обновить
+  var found = false;
+  for (var i = 0; i < h.length; i++) {
+    if (h[i].key === key) { h[i].done = done; h[i].emoji = selectedEmoji; h[i].note = note; found = true; break; }
+  }
+  if (!found) h.push({ key: key, done: done, emoji: selectedEmoji, note: note });
+  saveHistory(h);
+  document.getElementById('overlay-finish').classList.remove('show');
+  renderHistory();
+});
+
+// Reset
+document.getElementById('reset-btn').addEventListener('click', function() {
+  document.getElementById('overlay-reset').classList.add('show');
+});
+document.getElementById('reset-cancel').addEventListener('click', function() {
+  document.getElementById('overlay-reset').classList.remove('show');
+});
+document.getElementById('overlay-reset').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+document.getElementById('reset-confirm').addEventListener('click', function() {
+  document.getElementById('overlay-reset').classList.remove('show');
+  state = {};
+  renderAll();
+  try { localStorage.removeItem(getWeekKey()); } catch(e) {}
+});
+
+// Week label
+function setWeekLabel() {
+  var now = new Date();
+  var start = new Date(now);
+  start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  var end = new Date(start); end.setDate(start.getDate() + 6);
+  var fmt = function(d) { return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
+  document.getElementById('week-label').textContent = fmt(start) + ' — ' + fmt(end);
+}
+
+setWeekLabel();
+loadState();
+renderAll();
+renderHistory();
+</script>
+</body>
+</html>
